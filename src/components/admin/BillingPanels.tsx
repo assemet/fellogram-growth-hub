@@ -177,7 +177,7 @@ export function StorePlan({ storeId, billing, current }: { storeId: string; bill
   const [months, setMonths] = useState(1);
   const [source, setSource] = useState<"manual" | "gift">("manual");
   const [note, setNote] = useState("");
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["admin-billing"] });
+  const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: ["admin-billing"] }), queryClient.invalidateQueries({ queryKey: ["admin-stores"] })]);
   const give = useMutation({ mutationFn: () => activate({ data: { storeId, planCode, months, source, note } }), onSuccess: () => { setNote(""); void refresh(); } });
   const end = useMutation({ mutationFn: () => cancel({ data: { storeId } }), onSuccess: () => void refresh() });
   const planName = (code: string) => billing.plans.find((p) => p.code === code)?.name ?? code;
@@ -251,17 +251,26 @@ export function ReferralsCard() {
   const queryClient = useQueryClient();
   const load = useServerFn(adminReferrals);
   const review = useServerFn(adminReviewReferral);
-  const query = useQuery({ queryKey: ["admin-referrals"], queryFn: () => load(), retry: false });
+  const [limit, setLimit] = useState(100);
+  const [statusFilter, setStatusFilter] = useState<"all" | AdminReferral["status"]>("all");
+  const query = useQuery({ queryKey: ["admin-referrals", limit], queryFn: () => load({ data: { limit } }), retry: false, placeholderData: (previous) => previous });
   const decide = useMutation({
     mutationFn: (input: { id: string; decision: "approve" | "reject" }) => review({ data: input }),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["admin-referrals"] }),
   });
-  const list = query.data ?? [];
+  const all = query.data ?? [];
+  const list = statusFilter === "all" ? all : all.filter((r) => r.status === statusFilter);
   return (
     <SettingsCard title="إحالات المحلات" description="الإحالة التي تتشابه فيها المحلات (الاسم أو الهاتف أو العنوان) لا تُكافأ حتى تقرر أنت.">
       {query.isError && <p role="alert" className="text-sm text-destructive">{errorText(query.error)}</p>}
       {decide.isError && <p role="alert" className="text-sm text-destructive">تعذّر التنفيذ: {errorText(decide.error)}</p>}
-      {query.isSuccess && list.length === 0 && <p className="text-sm text-muted-foreground">لا توجد إحالات بعد.</p>}
+      <select className={selectClass} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)} aria-label="التصفية">
+        <option value="all">كل الإحالات</option>
+        {(Object.keys(STATUS_LABELS) as AdminReferral["status"][]).map((k) => (
+          <option key={k} value={k}>{STATUS_LABELS[k]}</option>
+        ))}
+      </select>
+      {query.isSuccess && list.length === 0 && <p className="text-sm text-muted-foreground">لا توجد إحالات مطابقة.</p>}
       <ul className="space-y-2">
         {list.map((r) => (
           <li key={r.id} className="rounded-lg border border-border bg-background p-3 text-sm">
@@ -287,6 +296,11 @@ export function ReferralsCard() {
           </li>
         ))}
       </ul>
+      {all.length >= limit && (
+        <Button type="button" variant="outline" className="h-11 w-full" disabled={query.isFetching} onClick={() => setLimit(limit + 100)}>
+          عرض المزيد
+        </Button>
+      )}
     </SettingsCard>
   );
 }
@@ -301,7 +315,8 @@ export function StarsCard() {
   const loadPayments = useServerFn(adminStarsPayments);
   const refund = useServerFn(adminRefundStars);
   const info = useQuery({ queryKey: ["admin-webhook"], queryFn: () => loadInfo(), retry: false });
-  const payments = useQuery({ queryKey: ["admin-stars"], queryFn: () => loadPayments(), retry: false });
+  const [payLimit, setPayLimit] = useState(100);
+  const payments = useQuery({ queryKey: ["admin-stars", payLimit], queryFn: () => loadPayments({ data: { limit: payLimit } }), retry: false, placeholderData: (previous) => previous });
   const register = useMutation({ mutationFn: () => setHook({ data: { origin: window.location.origin } }), onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["admin-webhook"] }) });
   const giveBack = useMutation({
     mutationFn: (id: string) => refund({ data: { id } }),
@@ -348,6 +363,11 @@ export function StarsCard() {
           </li>
         ))}
       </ul>
+      {(payments.data?.length ?? 0) >= payLimit && (
+        <Button type="button" variant="outline" className="h-11 w-full" disabled={payments.isFetching} onClick={() => setPayLimit(payLimit + 100)}>
+          عرض المزيد
+        </Button>
+      )}
     </SettingsCard>
   );
 }

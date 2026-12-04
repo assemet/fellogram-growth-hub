@@ -16,6 +16,7 @@ import {
 } from "@/lib/billing";
 import { looseClient, rows } from "@/lib/billing-db";
 import { grantPeriod, grantTrialToExistingStores, onPaidActivation, processDueReferrals, reviewReferral } from "@/lib/billing-server";
+import { loadStoresPage, STORE_FILTERS, type AdminStoresPage, type StoreFilter } from "@/lib/admin-stores";
 import { rateLimit } from "@/lib/rate-limit";
 
 const ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -60,18 +61,9 @@ export const amIAdmin = createServerFn({ method: "POST" })
     }
   });
 
-export type AdminStore = {
-  id: string;
-  name: string;
-  active: boolean;
-  createdAt: string;
-  owner: string;
-  customers: number;
-};
 export type AdminUser = { id: string; name: string; username: string | null; language: string | null; createdAt: string };
 export type AdminOverview = {
   totals: { stores: number; activeStores: number; users: number; cards: number; visitedLast7Days: number; newUsersLast7Days: number; newStoresLast7Days: number };
-  stores: AdminStore[];
   users: AdminUser[];
 };
 
@@ -90,7 +82,7 @@ export const adminOverview = createServerFn({ method: "POST" })
     const count = async (query: PromiseLike<{ count: number | null; error: { message: string } | null }>, label: string) =>
       check(await query, label).count ?? 0;
 
-    const [stores, activeStores, users, cards, visited, newUsers, newStores, recentStores, recentUsers] = await Promise.all([
+    const [stores, activeStores, users, cards, visited, newUsers, newStores, recentUsers] = await Promise.all([
       count(db.from("stores").select("id", { count: "exact", head: true }), "COUNT_STORES"),
       count(db.from("stores").select("id", { count: "exact", head: true }).eq("active", true), "COUNT_ACTIVE_STORES"),
       count(db.from("profiles").select("id", { count: "exact", head: true }), "COUNT_USERS"),
@@ -98,33 +90,12 @@ export const adminOverview = createServerFn({ method: "POST" })
       count(db.from("customer_memberships").select("id", { count: "exact", head: true }).gt("last_visit_at", weekAgo), "COUNT_VISITED"),
       count(db.from("profiles").select("id", { count: "exact", head: true }).gt("created_at", weekAgo), "COUNT_NEW_USERS"),
       count(db.from("stores").select("id", { count: "exact", head: true }).gt("created_at", weekAgo), "COUNT_NEW_STORES"),
-      db.from("stores").select("id, name, active, created_at, owner_id").order("created_at", { ascending: false }).limit(20),
       db.from("profiles").select("id, first_name, last_name, username, language_code, created_at").order("created_at", { ascending: false }).limit(20),
     ]);
-    const storeRows = check(recentStores, "RECENT_STORES").data ?? [];
     const userRows = check(recentUsers, "RECENT_USERS").data ?? [];
-
-    const ownerIds = [...new Set(storeRows.map((row) => row.owner_id))];
-    const owners = ownerIds.length
-      ? check(await db.from("profiles").select("id, first_name, last_name, username").in("id", ownerIds), "OWNERS").data ?? []
-      : [];
-    const ownerName = new Map(owners.map((o) => [o.id, o.username ? `${personName(o.first_name, o.last_name)} (@${o.username})` : personName(o.first_name, o.last_name)]));
-    const cardCounts = await Promise.all(
-      storeRows.map(async (row) =>
-        count(db.from("customer_memberships").select("id", { count: "exact", head: true }).eq("store_id", row.id), "COUNT_STORE_CARDS"),
-      ),
-    );
 
     return {
       totals: { stores, activeStores, users, cards, visitedLast7Days: visited, newUsersLast7Days: newUsers, newStoresLast7Days: newStores },
-      stores: storeRows.map((row, index) => ({
-        id: row.id,
-        name: row.name,
-        active: Boolean(row.active),
-        createdAt: row.created_at,
-        owner: ownerName.get(row.owner_id) ?? "—",
-        customers: cardCounts[index] ?? 0,
-      })),
       users: userRows.map((row) => ({
         id: row.id,
         name: personName(row.first_name, row.last_name),
@@ -133,6 +104,27 @@ export const adminOverview = createServerFn({ method: "POST" })
         createdAt: row.created_at,
       })),
     };
+  });
+
+export { STORE_FILTERS, type AdminStoreRow, type AdminStoresPage, type StoreFilter } from "@/lib/admin-stores";
+
+/**
+ * Platform owner: stores one page at a time, newest first. `q` searches the store name, the owner's name or username,
+ * or a store id; `filter` narrows by status or plan. Plan filters read the plan of each store as they go, so a page may
+ * come back shorter than 20 with a cursor to continue (at most 1000 stores are examined per request).
+ */
+export const adminStoresPage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { q?: string; filter?: string; cursor?: number }) => {
+    const filter = (STORE_FILTERS as readonly string[]).includes(String(data?.filter)) ? (data.filter as StoreFilter) : "all";
+    const q = String(data?.q ?? "").replace(/[%,()*\\]/g, " ").trim().slice(0, 60);
+    const cursor = Math.min(1_000_000, Math.max(0, Math.floor(Number(data?.cursor ?? 0)) || 0));
+    return { q, filter, cursor };
+  })
+  .handler(async ({ data, context }): Promise<AdminStoresPage> => {
+    await requireAdmin(context.userId);
+    await rateLimit("admin-read", context.userId, 120, 600);
+    return loadStoresPage(await adminClient(), await looseClient(), data);
   });
 
 /** Platform owner: suspend or restore a store. Suspended stores disappear for customers; the owner still sees theirs. */
@@ -298,11 +290,12 @@ export type AdminReferral = {
 /** Platform owner: the latest store-to-store referrals, with the ones that need a decision first. */
 export const adminReferrals = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }): Promise<AdminReferral[]> => {
+  .inputValidator((data: { limit?: number } | undefined) => ({ limit: Math.min(500, Math.max(20, Math.floor(Number(data?.limit ?? 100)) || 100)) }))
+  .handler(async ({ data: input, context }): Promise<AdminReferral[]> => {
     await requireAdmin(context.userId);
     await rateLimit("admin-read", context.userId, 60, 600);
     const db = await looseClient();
-    const list = rows(await db.from("store_referrals").select("*").order("created_at", { ascending: false }).limit(100), "REFERRALS_FAILED");
+    const list = rows(await db.from("store_referrals").select("*").order("created_at", { ascending: false }).limit(input.limit), "REFERRALS_FAILED");
     const ids = [...new Set(list.flatMap((r) => [String(r["referrer_store_id"]), String(r["referred_store_id"])]))];
     const names = new Map<string, string>();
     if (ids.length > 0) for (const s of rows(await db.from("stores").select("id, name").in("id", ids), "STORES_FAILED")) names.set(String(s["id"]), String(s["name"]));
@@ -355,10 +348,11 @@ export type AdminStarsPayment = { id: string; storeName: string; planCode: strin
 /** Platform owner: latest Stars orders, newest first. */
 export const adminStarsPayments = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }): Promise<AdminStarsPayment[]> => {
+  .inputValidator((data: { limit?: number } | undefined) => ({ limit: Math.min(500, Math.max(20, Math.floor(Number(data?.limit ?? 100)) || 100)) }))
+  .handler(async ({ data: input, context }): Promise<AdminStarsPayment[]> => {
     await requireAdmin(context.userId);
     const db = await looseClient();
-    const orders = rows(await db.from("star_payments").select("*").in("status", ["paid", "refunded", "failed"]).order("created_at", { ascending: false }).limit(100), "STARS_LIST_FAILED");
+    const orders = rows(await db.from("star_payments").select("*").in("status", ["paid", "refunded", "failed"]).order("created_at", { ascending: false }).limit(input.limit), "STARS_LIST_FAILED");
     const ids = [...new Set(orders.map((o) => String(o["store_id"])))];
     const stores = ids.length ? rows(await db.from("stores").select("id, name").in("id", ids), "STORES_FAILED") : [];
     const names = new Map(stores.map((s) => [String(s["id"]), String(s["name"] ?? "")]));
