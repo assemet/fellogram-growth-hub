@@ -754,4 +754,12 @@ export const uz: Record<TranslationKey, string> = {
   "plans.pay.cancelled": "To'lov bekor qilindi.",
   "plans.pay.failed": "To'lov amalga oshmadi. Hech narsa yechilmadi.",
   "plans.pay.unavailable": "Stars bilan to'lash uchun Telegram ilovasi kerak.",
+  "plans.pay.renew": "Uzaytirish · {stars} ⭐",
+  "plans.pay.upgrade": "Yangilash · {stars} ⭐",
+  "plans.pay.later": "Joriy tarifingiz tugagach mavjud bo'ladi.",
+  "plans.pay.upgradeBonus": "Hozir boshlanadi. Joriy tarifdagi to'langan kunlar {days} qo'shimcha kun sifatida qo'shiladi.",
+  "plans.pay.upgradeNow": "Hozir boshlanadi va joriy tarifingizni almashtiradi.",
+  "onboarding.hint.min2": "Kamida 2 ta belgi yozing.",
+  "onboarding.error.tooMany": "Juda ko'p urinish. Bir soatdan keyin qayta urinib ko'ring.",
+  "onboarding.error.network": "Serverga ulanib bo'lmadi. Internetni tekshirib, qayta urinib ko'ring.",
 };

@@ -745,4 +745,12 @@ export const tr: Record<TranslationKey, string> = {
   "plans.pay.cancelled": "Ödeme iptal edildi.",
   "plans.pay.failed": "Ödeme gerçekleşmedi. Hiçbir ücret alınmadı.",
   "plans.pay.unavailable": "Stars ile ödeme için Telegram uygulaması gerekir.",
+  "plans.pay.renew": "Yenile · {stars} ⭐",
+  "plans.pay.upgrade": "Yükselt · {stars} ⭐",
+  "plans.pay.later": "Mevcut paketiniz bitince kullanılabilir.",
+  "plans.pay.upgradeBonus": "Hemen başlar. Mevcut paketinizde kalan ödenmiş günler {days} ek gün olarak eklenir.",
+  "plans.pay.upgradeNow": "Hemen başlar ve mevcut paketinizin yerine geçer.",
+  "onboarding.hint.min2": "En az 2 karakter yazın.",
+  "onboarding.error.tooMany": "Çok fazla deneme. Bir saat sonra tekrar deneyin.",
+  "onboarding.error.network": "Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.",
 };

@@ -65,7 +65,10 @@ function NewStore() {
         navigate({ to: "/merchant", replace: true });
         return;
       }
-      toast.error(t("common.error"));
+      if (e.message.includes("RATE_LIMITED")) toast.error(t("onboarding.error.tooMany"));
+      else if (e.message.includes("STORE_NAME_REQUIRED") || e.message.includes("REWARD_NAME_REQUIRED")) toast.error(t("onboarding.hint.min2"));
+      else if (/fetch|network|load failed/i.test(e.message)) toast.error(t("onboarding.error.network"));
+      else toast.error(t("common.error"));
     },
   });
 
@@ -100,8 +103,10 @@ function NewStore() {
               value={storeName}
               onChange={(event) => setStoreName(event.target.value)}
               placeholder={t("onboarding.store.namePlaceholder")}
-              className="mt-1 mb-4"
+              className="mt-1"
             />
+            {storeName.trim().length < 2 && <p className="mt-1 mb-3 text-xs text-muted-foreground">{t("onboarding.hint.min2")}</p>}
+            {storeName.trim().length >= 2 && <div className="mb-4" />}
 
             <Label htmlFor="storeDescription">{t("onboarding.store.description")}</Label>
             <Input
@@ -154,6 +159,7 @@ function NewStore() {
               placeholder={t("onboarding.program.rewardPlaceholder")}
               className="mt-1"
             />
+            {rewardName.trim().length < 2 && <p className="mt-1 text-xs text-muted-foreground">{t("onboarding.hint.min2")}</p>}
 
             <div className="mt-4 rounded-md bg-secondary p-3 text-center text-sm font-semibold text-secondary-foreground">
               {t("onboarding.preview", {

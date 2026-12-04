@@ -754,4 +754,12 @@ export const uk: Record<TranslationKey, string> = {
   "plans.pay.cancelled": "Платіж скасовано.",
   "plans.pay.failed": "Платіж не пройшов. Нічого не списано.",
   "plans.pay.unavailable": "Оплата зірками працює в застосунку Telegram.",
+  "plans.pay.renew": "Продовжити · {stars} ⭐",
+  "plans.pay.upgrade": "Підвищити · {stars} ⭐",
+  "plans.pay.later": "Буде доступний після завершення поточного тарифу.",
+  "plans.pay.upgradeBonus": "Почнеться одразу. Оплачені дні поточного тарифу додадуться як {days} дод. дн.",
+  "plans.pay.upgradeNow": "Почнеться одразу й замінить поточний тариф.",
+  "onboarding.hint.min2": "Введіть щонайменше 2 символи.",
+  "onboarding.error.tooMany": "Забагато спроб. Спробуйте за годину.",
+  "onboarding.error.network": "Немає зв'язку із сервером. Перевірте інтернет і повторіть.",
 };

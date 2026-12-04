@@ -172,3 +172,16 @@ export const STAR_MONTH_OPTIONS = [1, 3, 12] as const;
 export function starsAmount(priceUsd: number, months: number, starsPerUsd: number): number {
   return Math.ceil(priceUsd * months * starsPerUsd - 1e-9);
 }
+
+export type PlanRelation = "start" | "renew" | "upgrade" | "downgrade";
+
+/**
+ * How buying `target` relates to what the store has now. Without a plan, on the free plan or during the trial any plan
+ * can be bought ("start"). Otherwise the same plan renews, a higher one upgrades, and a lower one is refused: buying it
+ * would replace the running plan and throw away days that were already paid for.
+ */
+export function planRelation(current: { code: string; source: string | null; sort: number | null } | null, target: { code: string; sort: number }): PlanRelation {
+  if (!current || current.code === "free" || current.source === "trial" || current.sort === null) return "start";
+  if (current.code === target.code) return "renew";
+  return target.sort > current.sort ? "upgrade" : "downgrade";
+}

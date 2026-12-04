@@ -754,4 +754,12 @@ export const id: Record<TranslationKey, string> = {
   "plans.pay.cancelled": "Pembayaran dibatalkan.",
   "plans.pay.failed": "Pembayaran gagal. Tidak ada yang ditagih.",
   "plans.pay.unavailable": "Bayar dengan Stars memerlukan aplikasi Telegram.",
+  "plans.pay.renew": "Perpanjang · {stars} ⭐",
+  "plans.pay.upgrade": "Tingkatkan · {stars} ⭐",
+  "plans.pay.later": "Tersedia setelah paket Anda saat ini berakhir.",
+  "plans.pay.upgradeBonus": "Mulai sekarang. Sisa hari berbayar paket Anda saat ini ditambahkan sebagai {days} hari ekstra.",
+  "plans.pay.upgradeNow": "Mulai sekarang dan menggantikan paket Anda saat ini.",
+  "onboarding.hint.min2": "Tulis minimal 2 karakter.",
+  "onboarding.error.tooMany": "Terlalu banyak percobaan. Coba lagi dalam satu jam.",
+  "onboarding.error.network": "Tidak dapat terhubung ke server. Periksa koneksi dan coba lagi.",
 };

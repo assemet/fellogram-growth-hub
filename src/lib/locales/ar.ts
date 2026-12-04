@@ -744,4 +744,12 @@ export const ar: Record<TranslationKey, string> = {
   "plans.pay.cancelled": "تم إلغاء الدفع.",
   "plans.pay.failed": "لم تتم عملية الدفع ولم يُخصم شيء.",
   "plans.pay.unavailable": "الدفع بالنجوم يتطلب تطبيق تيليجرام.",
+  "plans.pay.renew": "تجديد · {stars} ⭐",
+  "plans.pay.upgrade": "ترقية · {stars} ⭐",
+  "plans.pay.later": "متاحة بعد انتهاء باقتك الحالية.",
+  "plans.pay.upgradeBonus": "تبدأ الآن. الأيام المدفوعة المتبقية من باقتك الحالية تُضاف إليها كـ {days} يومًا إضافيًا.",
+  "plans.pay.upgradeNow": "تبدأ الآن وتحل محل باقتك الحالية.",
+  "onboarding.hint.min2": "اكتب حرفين على الأقل.",
+  "onboarding.error.tooMany": "محاولات كثيرة. حاول بعد ساعة.",
+  "onboarding.error.network": "تعذّر الاتصال بالخادم. تحقق من الإنترنت وأعد المحاولة.",
 };

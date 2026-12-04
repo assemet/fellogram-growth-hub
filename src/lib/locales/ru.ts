@@ -745,4 +745,12 @@ export const ru: Record<TranslationKey, string> = {
   "plans.pay.cancelled": "Платёж отменён.",
   "plans.pay.failed": "Платёж не прошёл. Ничего не списано.",
   "plans.pay.unavailable": "Оплата звёздами работает в приложении Telegram.",
+  "plans.pay.renew": "Продлить · {stars} ⭐",
+  "plans.pay.upgrade": "Повысить · {stars} ⭐",
+  "plans.pay.later": "Будет доступен после окончания текущего тарифа.",
+  "plans.pay.upgradeBonus": "Начнётся сразу. Оплаченные дни текущего тарифа добавятся как {days} доп. дн.",
+  "plans.pay.upgradeNow": "Начнётся сразу и заменит текущий тариф.",
+  "onboarding.hint.min2": "Введите не менее 2 символов.",
+  "onboarding.error.tooMany": "Слишком много попыток. Повторите через час.",
+  "onboarding.error.network": "Нет связи с сервером. Проверьте интернет и повторите.",
 };

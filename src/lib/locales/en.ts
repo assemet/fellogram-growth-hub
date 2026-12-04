@@ -752,6 +752,14 @@ export const en = {
   "plans.pay.cancelled": "Payment cancelled.",
   "plans.pay.failed": "The payment did not go through. Nothing was charged.",
   "plans.pay.unavailable": "Paying with Stars needs the Telegram app.",
+  "plans.pay.renew": "Renew · {stars} ⭐",
+  "plans.pay.upgrade": "Upgrade · {stars} ⭐",
+  "plans.pay.later": "Available when your current plan ends.",
+  "plans.pay.upgradeBonus": "Starts now. The paid days left on your current plan are added as {days} extra days.",
+  "plans.pay.upgradeNow": "Starts now and replaces your current plan.",
+  "onboarding.hint.min2": "Write at least 2 characters.",
+  "onboarding.error.tooMany": "Too many attempts. Try again in an hour.",
+  "onboarding.error.network": "Could not reach the server. Check your connection and try again.",
 } satisfies Record<string, string>;
 
 export type TranslationKey = keyof typeof en;

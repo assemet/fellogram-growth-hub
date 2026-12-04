@@ -1,5 +1,5 @@
-import { planFromRow, starsAmount, STAR_MONTH_OPTIONS } from "@/lib/billing";
-import { grantPeriod, loadSettings, onPaidActivation } from "@/lib/billing-server";
+import { planFromRow, planRelation, starsAmount, STAR_MONTH_OPTIONS } from "@/lib/billing";
+import { currentPeriod, grantPeriod, loadSettings, onPaidActivation, onPaymentRefunded, upgradeCreditDays } from "@/lib/billing-server";
 import { looseClient, rows, type LooseDb } from "@/lib/billing-db";
 
 /**
@@ -50,6 +50,11 @@ export async function createPlanInvoice(input: { storeId: string; userId: string
   const plan = planFromRow(planRow);
   const price = plan.prices[settings.pricingGroup];
   if (plan.code === "free" || !(price > 0)) throw new Error("PLAN_NOT_FOR_SALE");
+  // Buying a lower plan would replace the running one and throw away paid days: refused here and in the screen.
+  const now = await currentPeriod(db, input.storeId);
+  const nowPlan = now ? rows(await db.from("plans").select("*").eq("code", now.planCode), "PLAN_LOOKUP_FAILED")[0] : undefined;
+  const relation = planRelation(now ? { code: now.planCode, source: now.source, sort: nowPlan ? planFromRow(nowPlan).sort : null } : null, { code: plan.code, sort: plan.sort });
+  if (relation === "downgrade") throw new Error("PLAN_DOWNGRADE");
   const stars = starsAmount(price, input.months, settings.starsPerUsd);
   if (!Number.isInteger(stars) || stars < 1 || stars > 100_000) throw new Error("INVALID_AMOUNT");
 
@@ -162,7 +167,11 @@ export async function fulfillPayment(payment: NonNullable<NonNullable<TelegramUp
   if (take.length === 0) return "duplicate";
   try {
     const planRow = rows(await db.from("plans").select("*").eq("code", String(order["plan_code"])), "PLAN_LOOKUP_FAILED")[0];
-    const { endsAt } = await grantPeriod(db, { storeId: String(order["store_id"]), planCode: String(order["plan_code"]), months: Number(order["months"]), source: "stars", note: `stars:${payment.telegram_payment_charge_id}` });
+    const settings = await loadSettings(db);
+    const price = planRow ? planFromRow(planRow).prices[settings.pricingGroup] : 0;
+    // Computed before the grant: the grant replaces the old periods, which is when their value is converted.
+    const extraDays = await upgradeCreditDays(db, String(order["store_id"]), { code: String(order["plan_code"]), price }, settings.pricingGroup);
+    const { endsAt } = await grantPeriod(db, { storeId: String(order["store_id"]), planCode: String(order["plan_code"]), months: Number(order["months"]), extraDays, source: "stars", note: `stars:${payment.telegram_payment_charge_id}` });
     await onPaidActivation(String(order["store_id"]), db).catch((error) => console.error("[stars] referral follow-up failed", error));
     await tellBuyer(payer.id, payer.language, planRow ? planFromRow(planRow).name : String(order["plan_code"]), endsAt);
     return "fulfilled";
@@ -205,4 +214,9 @@ export async function refundOrder(orderId: string, dbArg?: LooseDb): Promise<voi
   const note = `stars:${String(order["charge_id"])}`;
   rows(await db.from("store_subscriptions").update({ status: "cancelled", ends_at: now }).eq("store_id", String(order["store_id"])).eq("note", note).eq("status", "active").lte("starts_at", now).gt("ends_at", now), "REFUND_PLAN_FAILED");
   rows(await db.from("store_subscriptions").update({ status: "cancelled" }).eq("store_id", String(order["store_id"])).eq("note", note).eq("status", "active").gt("starts_at", now), "REFUND_PLAN_FAILED");
+  const outcome = await onPaymentRefunded(String(order["store_id"]), db).catch((error) => {
+    console.error("[stars] referral follow-up after refund failed", error);
+    return { alreadyRewarded: false };
+  });
+  if (outcome.alreadyRewarded) await db.from("star_payments").update({ note: "refunded; a referral reward was already paid for this store" }).eq("id", orderId);
 }

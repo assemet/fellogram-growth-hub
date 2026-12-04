@@ -10,7 +10,7 @@ export async function loadSettings(db?: LooseDb): Promise<PlatformSettings> {
   return settingsFromRows(rows(await client.from("app_settings").select("key, value"), "SETTINGS").map((r) => ({ key: String(r["key"]), value: r["value"] })));
 }
 
-type Grant = { storeId: string; planCode: string; months?: number; days?: number; source: "manual" | "gift" | "trial" | "referral" | "stars"; note?: string | undefined; createdBy?: string | null | undefined };
+type Grant = { storeId: string; planCode: string; months?: number; days?: number; extraDays?: number; source: "manual" | "gift" | "trial" | "referral" | "stars"; note?: string | undefined; createdBy?: string | null | undefined };
 
 /**
  * Gives a store a plan for N months (or days). The same plan as today queues behind the current period; another plan
@@ -33,7 +33,8 @@ export async function grantPeriod(db: LooseDb, grant: Grant): Promise<{ startsAt
       rows(await db.from("store_subscriptions").update({ status: "cancelled" }).eq("store_id", grant.storeId).eq("status", "active").gt("starts_at", now), "REPLACE_FAILED");
     }
   }
-  const endsAt = grant.days !== undefined ? new Date(startsAt.getTime() + grant.days * DAY) : addMonths(startsAt, grant.months ?? 1);
+  const base = grant.days !== undefined ? new Date(startsAt.getTime() + grant.days * DAY) : addMonths(startsAt, grant.months ?? 1);
+  const endsAt = grant.extraDays ? new Date(base.getTime() + grant.extraDays * DAY) : base;
   rows(
     await db.from("store_subscriptions").insert({
       store_id: grant.storeId,
@@ -48,6 +49,41 @@ export async function grantPeriod(db: LooseDb, grant: Grant): Promise<{ startsAt
     "ACTIVATE_FAILED",
   );
   return { startsAt, endsAt };
+}
+
+/** The period the store is on right now, or null. */
+export async function currentPeriod(db: LooseDb, storeId: string): Promise<{ planCode: string; source: string; endsAt: string } | null> {
+  const now = new Date().toISOString();
+  const row = rows(await db.from("store_subscriptions").select("plan_code, ends_at, source").eq("store_id", storeId).eq("status", "active").lte("starts_at", now).gt("ends_at", now).order("ends_at", { ascending: false }).limit(1), "CURRENT_PERIOD_FAILED")[0];
+  return row ? { planCode: String(row["plan_code"]), source: String(row["source"]), endsAt: String(row["ends_at"]) } : null;
+}
+
+/** True while the store holds a period it paid for (manual collection or Stars) that has not ended or been cancelled. */
+export async function hasLivePaidPeriod(db: LooseDb, storeId: string): Promise<boolean> {
+  const now = new Date().toISOString();
+  return rows(await db.from("store_subscriptions").select("id").eq("store_id", storeId).eq("status", "active").in("source", ["manual", "stars"]).gt("ends_at", now).limit(1), "PAID_PERIOD_FAILED").length > 0;
+}
+
+/**
+ * Switching to another plan replaces the running one, so the days already paid for are converted into days of the new
+ * plan by price: value left = sum(days x monthly price / 30) over the paid periods of other plans, divided by the new
+ * plan's daily price. Only paid periods count (not trial, gift or referral time), and the result is capped at a year.
+ */
+export async function upgradeCreditDays(db: LooseDb, storeId: string, targetPlan: { code: string; price: number }, group: "A" | "B" | "C"): Promise<number> {
+  if (!(targetPlan.price > 0)) return 0;
+  const nowMs = Date.now();
+  const now = new Date(nowMs).toISOString();
+  const subs = rows(await db.from("store_subscriptions").select("plan_code, starts_at, ends_at").eq("store_id", storeId).eq("status", "active").in("source", ["manual", "stars"]).gt("ends_at", now), "CREDIT_LOOKUP_FAILED").filter((r) => String(r["plan_code"]) !== targetPlan.code);
+  if (subs.length === 0) return 0;
+  const planRows = rows(await db.from("plans").select("code, prices").in("code", [...new Set(subs.map((r) => String(r["plan_code"])))]), "CREDIT_PLANS_FAILED");
+  const monthly = new Map(planRows.map((r) => [String(r["code"]), Number((r["prices"] as Record<string, unknown> | null)?.[group]) || 0]));
+  let value = 0;
+  for (const r of subs) {
+    const from = Math.max(nowMs, new Date(String(r["starts_at"])).getTime());
+    const days = Math.max(0, (new Date(String(r["ends_at"])).getTime() - from) / DAY);
+    value += (days * (monthly.get(String(r["plan_code"])) ?? 0)) / 30;
+  }
+  return Math.min(366, Math.floor((value * 30) / targetPlan.price));
 }
 
 async function planExists(db: LooseDb, code: string): Promise<boolean> {
@@ -184,6 +220,12 @@ export async function processDueReferrals(dbArg?: LooseDb): Promise<number> {
   let paid = 0;
   for (const ref of due) {
     const id = String(ref["id"]);
+    // The reward follows a payment that still stands. If it was refunded or ended meanwhile, the clock stops and
+    // starts again with the next real payment.
+    if (!(await hasLivePaidPeriod(db, String(ref["referred_store_id"])))) {
+      await db.from("store_referrals").update({ paid_at: null, reward_after: null }).eq("id", id).eq("status", "pending");
+      continue;
+    }
     const claimed = rows(await db.from("store_referrals").update({ status: "rewarded", rewarded_at: now }).eq("id", id).eq("status", "pending").select("id"), "REFERRAL_CLAIM_FAILED");
     if (claimed.length === 0) continue;
     try {
@@ -222,4 +264,17 @@ export async function reviewReferral(id: string, decision: "approve" | "reject",
   const paidAt = row["paid_at"] ? new Date(String(row["paid_at"])) : null;
   rows(await db.from("store_referrals").update({ status: "pending", reward_after: paidAt ? new Date(paidAt.getTime() + settings.referralReleaseDays * DAY).toISOString() : null }).eq("id", id), "REFERRAL_UPDATE_FAILED");
   await processDueReferrals(db);
+}
+
+/**
+ * Called after a payment was refunded. If the store no longer holds a paid period, a referral waiting for its reward
+ * loses its payment (the clock restarts with the next real payment). Returns true when a reward had already been paid
+ * for this store, which cannot be undone automatically.
+ */
+export async function onPaymentRefunded(storeId: string, dbArg?: LooseDb): Promise<{ alreadyRewarded: boolean }> {
+  const db = dbArg ?? (await looseClient());
+  if (await hasLivePaidPeriod(db, storeId)) return { alreadyRewarded: false };
+  await db.from("store_referrals").update({ paid_at: null, reward_after: null }).eq("referred_store_id", storeId).eq("status", "pending");
+  const done = rows(await db.from("store_referrals").select("id").eq("referred_store_id", storeId).eq("status", "rewarded").limit(1), "REFERRAL_LOOKUP_FAILED");
+  return { alreadyRewarded: done.length > 0 };
 }

@@ -123,10 +123,18 @@ function PlansPage() {
                         );
                       })}
                     </ul>
-                    {plan.stars.enabled && card.price > 0 && (
-                      <Button type="button" className="touch-action mt-3 h-11 w-full text-sm font-bold" disabled={paying !== null} onClick={() => void pay(card.code)}>
-                        {paying === card.code ? t("plans.pay.processing") : t("plans.pay.button", { stars: starsAmount(card.price, months, plan.stars.perUsd) })}
-                      </Button>
+                    {plan.stars.enabled && card.price > 0 && card.relation === "downgrade" && <p className="mt-3 rounded-md bg-secondary p-2.5 text-xs text-muted-foreground">{t("plans.pay.later")}</p>}
+                    {plan.stars.enabled && card.price > 0 && card.relation !== "downgrade" && (
+                      <>
+                        {card.relation === "upgrade" && (
+                          <p className="mt-3 text-xs text-muted-foreground">{card.bonusDays > 0 ? t("plans.pay.upgradeBonus", { days: card.bonusDays }) : t("plans.pay.upgradeNow")}</p>
+                        )}
+                        <Button type="button" className="touch-action mt-3 h-11 w-full text-sm font-bold" disabled={paying !== null} onClick={() => void pay(card.code)}>
+                          {paying === card.code
+                            ? t("plans.pay.processing")
+                            : t(card.relation === "renew" ? "plans.pay.renew" : card.relation === "upgrade" ? "plans.pay.upgrade" : "plans.pay.button", { stars: starsAmount(card.price, months, plan.stars.perUsd) })}
+                        </Button>
+                      </>
                     )}
                   </li>
                 );

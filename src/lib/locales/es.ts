@@ -745,4 +745,12 @@ export const es: Record<TranslationKey, string> = {
   "plans.pay.cancelled": "Pago cancelado.",
   "plans.pay.failed": "El pago no se realizó. No se cobró nada.",
   "plans.pay.unavailable": "Pagar con Stars requiere la app de Telegram.",
+  "plans.pay.renew": "Renovar · {stars} ⭐",
+  "plans.pay.upgrade": "Mejorar · {stars} ⭐",
+  "plans.pay.later": "Disponible cuando termine tu plan actual.",
+  "plans.pay.upgradeBonus": "Empieza ahora. Los días pagados que te quedan se suman como {days} días extra.",
+  "plans.pay.upgradeNow": "Empieza ahora y reemplaza tu plan actual.",
+  "onboarding.hint.min2": "Escribe al menos 2 caracteres.",
+  "onboarding.error.tooMany": "Demasiados intentos. Prueba de nuevo en una hora.",
+  "onboarding.error.network": "No se pudo conectar con el servidor. Revisa tu conexión e inténtalo otra vez.",
 };

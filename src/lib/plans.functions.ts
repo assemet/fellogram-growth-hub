@@ -1,16 +1,26 @@
 import { createServerFn } from "@tanstack/react-start";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { planFromRow, type PlanFeature } from "@/lib/billing";
+import { planFromRow, planRelation, type PlanFeature, type PlanRelation } from "@/lib/billing";
 import { looseClient, rows } from "@/lib/billing-db";
 import { currentOwnedStoreId } from "@/lib/current-store";
-import { loadSettings, maybeExtendTrial, processDueReferrals } from "@/lib/billing-server";
+import { loadSettings, maybeExtendTrial, processDueReferrals, upgradeCreditDays } from "@/lib/billing-server";
 import { miniAppLink } from "@/lib/bot-link";
 import { loadEntitlements } from "@/lib/entitlements";
 import { STAR_MONTH_OPTIONS } from "@/lib/billing";
 import { rateLimit } from "@/lib/rate-limit";
 
-export type PlanCard = { code: string; name: string; price: number; maxCashiers: number; features: PlanFeature[] };
+export type PlanCard = {
+  code: string;
+  name: string;
+  price: number;
+  maxCashiers: number;
+  features: PlanFeature[];
+  /** What buying this plan means for the store today: start, renew, upgrade, or downgrade (not offered). */
+  relation: PlanRelation;
+  /** For an upgrade: days of the new plan added in return for the paid days left on the current one. */
+  bonusDays: number;
+};
 export type MyPlan = {
   /** False while the owner has not switched limits on: everything is open and no lock should show. */
   enforced: boolean;
@@ -42,9 +52,16 @@ export const getMyPlan = createServerFn({ method: "POST" })
       if (!entitlements.enforced) return { ...OPEN, features: entitlements.features };
       const planRows = await db.from("plans").select("*").eq("active", true).order("sort", { ascending: true });
       const referrals = settings.referralEnabled ? rows(await db.from("store_referrals").select("status, reward_months").eq("referrer_store_id", storeId).limit(500), "REFERRALS_FAILED") : [];
-      const plans = rows(planRows, "PLANS")
-        .map(planFromRow)
-        .map((p) => ({ code: p.code, name: p.name, price: p.prices[settings.pricingGroup], maxCashiers: p.maxCashiers, features: p.features }));
+      const planList = rows(planRows, "PLANS").map(planFromRow);
+      const currentSort = planList.find((p) => p.code === entitlements.planCode)?.sort ?? null;
+      const here = { code: entitlements.planCode, source: entitlements.source, sort: currentSort };
+      const plans: PlanCard[] = [];
+      for (const p of planList) {
+        const price = p.prices[settings.pricingGroup];
+        const relation = planRelation(here, { code: p.code, sort: p.sort });
+        const bonusDays = relation === "upgrade" ? await upgradeCreditDays(db, storeId, { code: p.code, price }, settings.pricingGroup).catch(() => 0) : 0;
+        plans.push({ code: p.code, name: p.name, price, maxCashiers: p.maxCashiers, features: p.features, relation, bonusDays });
+      }
       return {
         enforced: true,
         current: { code: entitlements.planCode, name: entitlements.planName, endsAt: entitlements.endsAt, trial: entitlements.source === "trial" },
