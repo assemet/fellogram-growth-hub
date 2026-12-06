@@ -753,4 +753,8 @@ export const es: Record<TranslationKey, string> = {
   "onboarding.hint.min2": "Escribe al menos 2 caracteres.",
   "onboarding.error.tooMany": "Demasiados intentos. Prueba de nuevo en una hora.",
   "onboarding.error.network": "No se pudo conectar con el servidor. Revisa tu conexión e inténtalo otra vez.",
+  "settings.surface": "Estilo de superficies",
+  "settings.surface.solid": "Clásico",
+  "settings.surface.glass": "Cristal",
+  "settings.surface.hint": "El cristal hace translúcidas las tarjetas y barras. Vuelve a Clásico si cuesta leer o la app va lenta.",
 };

@@ -56,7 +56,7 @@ export function BottomNavView({ tabs, current }: { tabs: Tab[]; current: Tab }) 
   return (
     <nav
       aria-label={t("nav.main")}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur [padding-bottom:env(safe-area-inset-bottom)]"
+      className="glass-surface fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur [padding-bottom:env(safe-area-inset-bottom)]"
     >
       <ul className="mx-auto flex w-full max-w-[30rem] px-2">
         {tabs.map((tab) => {

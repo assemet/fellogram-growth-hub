@@ -753,4 +753,8 @@ export const ru: Record<TranslationKey, string> = {
   "onboarding.hint.min2": "Введите не менее 2 символов.",
   "onboarding.error.tooMany": "Слишком много попыток. Повторите через час.",
   "onboarding.error.network": "Нет связи с сервером. Проверьте интернет и повторите.",
+  "settings.surface": "Стиль поверхностей",
+  "settings.surface.solid": "Классический",
+  "settings.surface.glass": "Стекло",
+  "settings.surface.hint": "«Стекло» делает карточки и панели полупрозрачными. Вернитесь к классическому, если текст трудно читать или приложение тормозит.",
 };

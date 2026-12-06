@@ -760,6 +760,10 @@ export const en = {
   "onboarding.hint.min2": "Write at least 2 characters.",
   "onboarding.error.tooMany": "Too many attempts. Try again in an hour.",
   "onboarding.error.network": "Could not reach the server. Check your connection and try again.",
+  "settings.surface": "Surface style",
+  "settings.surface.solid": "Classic",
+  "settings.surface.glass": "Glass",
+  "settings.surface.hint": "Glass makes cards and bars translucent. Switch back to Classic if text is hard to read or the app feels slow.",
 } satisfies Record<string, string>;
 
 export type TranslationKey = keyof typeof en;

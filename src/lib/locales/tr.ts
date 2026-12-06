@@ -753,4 +753,8 @@ export const tr: Record<TranslationKey, string> = {
   "onboarding.hint.min2": "En az 2 karakter yazın.",
   "onboarding.error.tooMany": "Çok fazla deneme. Bir saat sonra tekrar deneyin.",
   "onboarding.error.network": "Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.",
+  "settings.surface": "Yüzey stili",
+  "settings.surface.solid": "Klasik",
+  "settings.surface.glass": "Cam",
+  "settings.surface.hint": "Cam, kartları ve çubukları yarı saydam yapar. Metin zor okunuyorsa veya uygulama yavaşsa Klasik'e dönün.",
 };

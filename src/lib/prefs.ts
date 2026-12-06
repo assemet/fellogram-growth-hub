@@ -7,12 +7,14 @@ export const PALETTES = ["classic", "sage", "ocean", "rose", "graphite"] as cons
 export type Palette = (typeof PALETTES)[number];
 /** What anyone who never picked a palette gets. "classic" stays available as an explicit choice. */
 export const DEFAULT_PALETTE: Palette = "ocean";
+export type Surface = "solid" | "glass";
 export type BoolPref = "sound" | "vibration" | "autoStamp";
 
 const KEYS = {
   appearance: "fellogram.appearance",
   textSize: "fellogram.textSize",
   palette: "fellogram.palette",
+  surface: "fellogram.surface",
   sound: "fellogram.sound",
   vibration: "fellogram.vibration",
   autoStamp: "fellogram.autoStamp",
@@ -105,4 +107,20 @@ export function readWalletView(): WalletView | null {
 
 export function writeWalletView(view: WalletView): void {
   write(KEYS.walletView, view);
+}
+
+/** "solid" is the original look and sets no attribute at all; "glass" makes cards and bars translucent (see styles.css). */
+export function readSurface(): Surface {
+  if (typeof window === "undefined") return "solid";
+  return read(KEYS.surface) === "glass" ? "glass" : "solid";
+}
+
+export function applySurface(surface: Surface): void {
+  if (surface === "glass") document.documentElement.setAttribute("data-surface", "glass");
+  else document.documentElement.removeAttribute("data-surface");
+}
+
+export function setSurface(surface: Surface): void {
+  write(KEYS.surface, surface);
+  applySurface(surface);
 }

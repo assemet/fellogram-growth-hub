@@ -1,4 +1,4 @@
-import { APPEARANCE_EVENT, applyPalette, readAppearance, readPalette, type Palette } from "@/lib/prefs";
+import { APPEARANCE_EVENT, applyPalette, applySurface, readAppearance, readPalette, readSurface, type Palette } from "@/lib/prefs";
 /**
  * Browser-side Telegram Mini App helpers. The raw initData string is only ever
  * forwarded to the server, which validates it with HMAC before trusting it.
@@ -86,6 +86,7 @@ export function watchTelegramTheme() {
     const appearance = readAppearance();
     const palette = readPalette();
     applyPalette(palette);
+    applySurface(readSurface());
     if (appearance === "auto") {
       // Follow Telegram: its colorScheme, and (on the default palette only) its own surface colors.
       root.classList.toggle("dark", app?.colorScheme === "dark" || (!app?.colorScheme && media.matches));

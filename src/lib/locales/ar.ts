@@ -752,4 +752,8 @@ export const ar: Record<TranslationKey, string> = {
   "onboarding.hint.min2": "اكتب حرفين على الأقل.",
   "onboarding.error.tooMany": "محاولات كثيرة. حاول بعد ساعة.",
   "onboarding.error.network": "تعذّر الاتصال بالخادم. تحقق من الإنترنت وأعد المحاولة.",
+  "settings.surface": "نمط الأسطح",
+  "settings.surface.solid": "كلاسيكي",
+  "settings.surface.glass": "زجاجي",
+  "settings.surface.hint": "النمط الزجاجي يجعل البطاقات والأشرطة شفافة. ارجع إلى الكلاسيكي إن صعبت عليك القراءة أو شعرت ببطء التطبيق.",
 };

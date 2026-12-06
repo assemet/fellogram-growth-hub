@@ -762,4 +762,8 @@ export const uz: Record<TranslationKey, string> = {
   "onboarding.hint.min2": "Kamida 2 ta belgi yozing.",
   "onboarding.error.tooMany": "Juda ko'p urinish. Bir soatdan keyin qayta urinib ko'ring.",
   "onboarding.error.network": "Serverga ulanib bo'lmadi. Internetni tekshirib, qayta urinib ko'ring.",
+  "settings.surface": "Sirt uslubi",
+  "settings.surface.solid": "Klassik",
+  "settings.surface.glass": "Shisha",
+  "settings.surface.hint": "Shisha kartalar va panellarni shaffof qiladi. Matn o'qish qiyin bo'lsa yoki ilova sekin ishlasa, Klassikka qayting.",
 };

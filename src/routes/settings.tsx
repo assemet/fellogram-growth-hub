@@ -24,15 +24,18 @@ import {
   readAppearance,
   readBool,
   readPalette,
+  readSurface,
   readTextSize,
   setAppearance,
   setPalette,
+  setSurface,
   setTextSize,
   writeBool,
   type Appearance,
   type BoolPref,
   PALETTES,
   type Palette,
+  type Surface,
   type TextSize,
 } from "@/lib/prefs";
 
@@ -80,6 +83,7 @@ function SettingsPage() {
   const [appearance, setAppearanceState] = useState<Appearance>(readAppearance);
   const [textSize, setTextSizeState] = useState<TextSize>(readTextSize);
   const [palette, setPaletteState] = useState<Palette>(readPalette);
+  const [surface, setSurfaceState] = useState<Surface>(readSurface);
   const [prefs, setPrefs] = useState<Record<BoolPref, boolean>>(() => ({
     autoStamp: readBool("autoStamp"),
     sound: readBool("sound"),
@@ -155,6 +159,22 @@ function SettingsPage() {
                 </button>
               ))}
             </div>
+          </div>
+          <div>
+            <p className="mb-2 text-sm font-medium">{t("settings.surface")}</p>
+            <SegmentedControl<Surface>
+              label={t("settings.surface")}
+              value={surface}
+              onChange={(next) => {
+                setSurfaceState(next);
+                setSurface(next);
+              }}
+              options={[
+                { value: "solid", label: t("settings.surface.solid") },
+                { value: "glass", label: t("settings.surface.glass") },
+              ]}
+            />
+            <p className="mt-2 text-xs text-muted-foreground">{t("settings.surface.hint")}</p>
           </div>
           <div>
             <p className="mb-2 text-sm font-medium">{t("settings.textSize")}</p>

@@ -762,4 +762,8 @@ export const uk: Record<TranslationKey, string> = {
   "onboarding.hint.min2": "Введіть щонайменше 2 символи.",
   "onboarding.error.tooMany": "Забагато спроб. Спробуйте за годину.",
   "onboarding.error.network": "Немає зв'язку із сервером. Перевірте інтернет і повторіть.",
+  "settings.surface": "Стиль поверхонь",
+  "settings.surface.solid": "Класичний",
+  "settings.surface.glass": "Скло",
+  "settings.surface.hint": "«Скло» робить картки й панелі напівпрозорими. Поверніться до класичного, якщо текст важко читати або застосунок гальмує.",
 };

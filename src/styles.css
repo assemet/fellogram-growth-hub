@@ -762,3 +762,50 @@ body.has-bottom-nav [data-sonner-toaster] {
   mask-composite: intersect;
 }
 .coupon-cut::before { content: ""; position: absolute; inset: 0.875rem auto 0.875rem 0; border-inline-start: 2px dashed var(--loyalty-soft, var(--border)); }
+
+/* ---------- Glass surface (optional; Settings > Appearance). Off by default: nothing below applies without the attribute. ---------- */
+html[data-surface="glass"] body {
+  background-image:
+    radial-gradient(52rem 38rem at 0% -8%, color-mix(in oklab, oklch(0.62 0.2 258) 34%, transparent), transparent 62%),
+    radial-gradient(46rem 34rem at 100% 34%, color-mix(in oklab, oklch(0.78 0.13 190) 28%, transparent), transparent 62%),
+    radial-gradient(44rem 34rem at 6% 108%, color-mix(in oklab, oklch(0.62 0.2 295) 22%, transparent), transparent 62%);
+  background-attachment: fixed;
+}
+/* A store's own colors tint the glass backdrop instead of the Fellogram blues. */
+html[data-surface="glass"] .store-theme {
+  background-image:
+    radial-gradient(52rem 38rem at 0% -8%, color-mix(in srgb, var(--store-primary) 30%, transparent), transparent 62%),
+    radial-gradient(46rem 34rem at 100% 34%, color-mix(in srgb, var(--store-accent) 26%, transparent), transparent 62%);
+  background-attachment: fixed;
+}
+html[data-surface="glass"] .glass-surface {
+  background-color: color-mix(in srgb, var(--card) 62%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  border-color: color-mix(in srgb, #fff 50%, transparent);
+  box-shadow: 0 10px 30px -14px oklch(0.25 0.06 260 / 0.35), inset 0 1px 0 color-mix(in srgb, #fff 55%, transparent);
+}
+html.dark[data-surface="glass"] .glass-surface {
+  background-color: color-mix(in srgb, var(--card) 55%, transparent);
+  border-color: color-mix(in srgb, #fff 16%, transparent);
+  box-shadow: 0 10px 30px -14px rgb(0 0 0 / 0.6), inset 0 1px 0 color-mix(in srgb, #fff 14%, transparent);
+}
+/* The wallet card keeps its colored header; only the body turns translucent, and mostly opaque so a store's own text
+   colors keep their contrast. */
+html[data-surface="glass"] .loyalty-card .loyalty-card-shell {
+  background: color-mix(in srgb, var(--loyalty-bg, var(--card)) 80%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: 0 18px 36px -18px color-mix(in srgb, var(--loyalty-top, var(--primary)) 55%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 45%, transparent), 0 0 0 1px color-mix(in srgb, #fff 38%, transparent);
+}
+/* No blur support: keep the solid look instead of a see-through bar with unreadable text. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html[data-surface="glass"] .glass-surface { background-color: var(--card); }
+  html[data-surface="glass"] .loyalty-card .loyalty-card-shell { background: var(--loyalty-bg, var(--card)); }
+}
+/* Someone who asked their phone for less transparency gets the solid look even with glass switched on. */
+@media (prefers-reduced-transparency: reduce) {
+  html[data-surface="glass"] body, html[data-surface="glass"] .store-theme { background-image: none; }
+  html[data-surface="glass"] .glass-surface { background-color: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html[data-surface="glass"] .loyalty-card .loyalty-card-shell { background: var(--loyalty-bg, var(--card)); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}

@@ -762,4 +762,8 @@ export const id: Record<TranslationKey, string> = {
   "onboarding.hint.min2": "Tulis minimal 2 karakter.",
   "onboarding.error.tooMany": "Terlalu banyak percobaan. Coba lagi dalam satu jam.",
   "onboarding.error.network": "Tidak dapat terhubung ke server. Periksa koneksi dan coba lagi.",
+  "settings.surface": "Gaya permukaan",
+  "settings.surface.solid": "Klasik",
+  "settings.surface.glass": "Kaca",
+  "settings.surface.hint": "Kaca membuat kartu dan bilah tembus pandang. Kembali ke Klasik jika teks sulit dibaca atau aplikasi terasa lambat.",
 };
